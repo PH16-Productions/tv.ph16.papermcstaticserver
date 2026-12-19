@@ -1,12 +1,11 @@
 package tv.ph16.papermcstaticserver;
 
-import java.io.IOException;
 import java.util.logging.Level;
 
 import org.bukkit.plugin.java.JavaPlugin;
 import org.eclipse.jetty.server.handler.ContextHandler;
 import org.eclipse.jetty.server.handler.ResourceHandler;
-import org.eclipse.jetty.util.resource.Resource;
+import org.eclipse.jetty.util.resource.ResourceFactory;
 
 /**
  * Static content server for PaperMC.
@@ -39,14 +38,13 @@ public final class Plugin extends JavaPlugin {
             config.getResourcesPath().ifPresent(resourcesPath -> {
                 try {
                     handler = new ResourceHandler();
-                    handler.setBaseResource(Resource.newResource(resourcesPath));
-                    handler.setDirectoriesListed(config.getDirectoriesListed());
-                    handler.setWelcomeFiles(new String[]{"index.html","index.htm","index.xhtml"});
+                    handler.setBaseResource(ResourceFactory.of(handler).newResource(resourcesPath));
+                    handler.setWelcomeFiles("index.html", "index.htm", "index.xhtml");
                     handler.setAcceptRanges(config.getAcceptRanges());
                     handler.setDirAllowed(config.getDirectoriesListed());
-                } catch (IOException e) {
+                } catch (IllegalArgumentException e) {
                     handler = null;
-                    getLogger().log(Level.SEVERE, "Error creatintg static server", e);
+                    getLogger().log(Level.SEVERE, "Error creating static server", e);
                 }
             });
         }
@@ -57,7 +55,9 @@ public final class Plugin extends JavaPlugin {
      */
     @Override
     public void onEnable() {
-        contextHandler = httpPlugin.addHandler(config.getContextPath(), handler);
+        if (httpPlugin != null && handler != null) {
+            contextHandler = httpPlugin.addHandler(config.getContextPath(), handler);
+        }
     }
 
     /**
